@@ -4,6 +4,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
 from langchain_core.messages import content as types
 from langchain_core.messages.block_translators.openai import (
     convert_to_openai_data_block,
+    convert_to_openai_image_block,
 )
 from tests.unit_tests.language_models.chat_models.test_base import (
     _content_blocks_equal_ignore_id,
@@ -603,3 +604,57 @@ def test_convert_to_openai_data_block() -> None:
     expected = {"type": "input_file", "file_id": "file-abc123"}
     result = convert_to_openai_data_block(block, api="responses")
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("block", "expected"),
+    [
+        (
+            {
+                "type": "image",
+                "url": "https://example.com/test.png",
+                "detail": "high",
+            },
+            {
+                "type": "image_url",
+                "image_url": {
+                    "url": "https://example.com/test.png",
+                    "detail": "high",
+                },
+            },
+        ),
+        (
+            {
+                "type": "image",
+                "base64": "<base64 string>",
+                "mime_type": "image/png",
+                "detail": "low",
+            },
+            {
+                "type": "image_url",
+                "image_url": {
+                    "url": "data:image/png;base64,<base64 string>",
+                    "detail": "low",
+                },
+            },
+        ),
+    ],
+)
+def test_convert_to_openai_image_block_preserves_detail(
+    block: dict[str, str], expected: dict
+) -> None:
+    assert convert_to_openai_image_block(block) == expected
+
+
+def test_convert_to_openai_data_block_preserves_image_detail_for_responses() -> None:
+    block = {
+        "type": "image",
+        "url": "https://example.com/test.png",
+        "detail": "high",
+    }
+    expected = {
+        "type": "input_image",
+        "image_url": "https://example.com/test.png",
+        "detail": "high",
+    }
+    assert convert_to_openai_data_block(block, api="responses") == expected

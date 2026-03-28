@@ -33,11 +33,14 @@ def convert_to_openai_image_block(block: dict[str, Any]) -> dict:
         The formatted image content block.
     """
     if "url" in block:
+        image_url_block = {
+            "url": block["url"],
+        }
+        if "detail" in block:
+            image_url_block["detail"] = block["detail"]
         return {
             "type": "image_url",
-            "image_url": {
-                "url": block["url"],
-            },
+            "image_url": image_url_block,
         }
     if "base64" in block or block.get("source_type") == "base64":
         if "mime_type" not in block:
@@ -45,11 +48,14 @@ def convert_to_openai_image_block(block: dict[str, Any]) -> dict:
             raise ValueError(error_message)
         mime_type = block["mime_type"]
         base64_data = block["data"] if "data" in block else block["base64"]
+        image_url_block = {
+            "url": f"data:{mime_type};base64,{base64_data}",
+        }
+        if "detail" in block:
+            image_url_block["detail"] = block["detail"]
         return {
             "type": "image_url",
-            "image_url": {
-                "url": f"data:{mime_type};base64,{base64_data}",
-            },
+            "image_url": image_url_block,
         }
     error_message = "Unsupported source type. Only 'url' and 'base64' are supported."
     raise ValueError(error_message)
